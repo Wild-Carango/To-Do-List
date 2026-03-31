@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GTD — Getting Things Done</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16161a;
+    --surface2: #1e1e24;
+    --border: #2a2a35;
+    --accent: #c8ff57;
+    --accent2: #57c8ff;
+    --warn: #ff8c42;
+    --muted: #555566;
+    --text: #e8e8f0;
+    --text2: #9999aa;
+    --done: #2a2a35;
+    --done-text: #555566;
+    --next: #1a2a0a;
+    --next-border: #c8ff57;
+    --waiting: #0a1a2a;
+    --waiting-border: #57c8ff;
+    --someday: #1a1a2a;
+    --someday-border: #7766ff;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+
+  .logo {
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .logo span { color: var(--text2); font-weight: 400; }
+
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+
+  .tab-bar {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+
+  .tab {
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+
+  .tab.active { background: var(--accent); color: #0d0d0f; }
+  .tab:hover:not(.active) { color: var(--text); background: var(--surface2); }
+
+  /* MAIN LAYOUT */
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* CAPTURE BAR */
+  .capture-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    transition: border-color 0.2s;
+  }
+
+  .capture-bar:focus-within { border-color: var(--accent); }
+
+  .capture-bar input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.9rem;
+  }
+
+  .capture-bar input::placeholder { color: var(--muted); }
+
+  .btn {
+    padding: 8px 18px;
+    border-radius: var(--radius-sm);
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+
+  .btn-accent { background: var(--accent); color: #0d0d0f; }
+  .btn-accent:hover { background: #d9ff77; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--text2); color: var(--text); }
+  .btn-sm { padding: 4px 10px; font-size: 0.72rem; }
+  .btn-danger { background: transparent; border: 1px solid #ff4455; color: #ff4455; }
+  .btn-danger:hover { background: #ff4455; color: white; }
+
+  /* SECTION HEADERS */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .section-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+
+  .badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    border-radius: 20px;
+    padding: 1px 8px;
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* INBOX ITEMS */
+  .inbox-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: slideIn 0.2s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .inbox-item span {
+    flex: 1;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.88rem;
+  }
+
+  .inbox-item .item-actions { display: flex; gap: 6px; }
+
+  /* PROJECT CARDS */
+  .project-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    overflow: hidden;
+    animation: slideIn 0.2s ease;
+  }
+
+  .project-card.someday { border-color: #443366; opacity: 0.7; }
+  .project-card.completed { opacity: 0.45; }
+
+  .project-header {
+    padding: 16px 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .project-header:hover { background: var(--surface2); }
+
+  .project-title-wrap { flex: 1; min-width: 0; }
+
+  .project-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+    word-break: break-word;
+  }
+
+  .project-card.completed .project-title { text-decoration: line-through; color: var(--text2); }
+
+  .project-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .tag {
+    font-size: 0.68rem;
+    font-family: 'DM Mono', monospace;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  .tag-next { background: var(--next); border: 1px solid var(--next-border); color: var(--accent); }
+  .tag-waiting { background: var(--waiting); border: 1px solid var(--waiting-border); color: var(--accent2); }
+  .tag-someday { background: var(--someday); border: 1px solid var(--someday-border); color: #aa99ff; }
+  .tag-warn { background: #1a0a00; border: 1px solid var(--warn); color: var(--warn); }
+  .tag-done { background: var(--done); border: 1px solid var(--border); color: var(--done-text); }
+
+  .chevron {
+    color: var(--muted);
+    font-size: 0.8rem;
+    transition: transform 0.2s;
+    margin-top: 2px;
+  }
+
+  .project-card.open .chevron { transform: rotate(90deg); }
+
+  /* STEPS */
+  .steps-wrap {
+    display: none;
+    border-top: 1px solid var(--border);
+    padding: 6px 0 10px;
+  }
+
+  .project-card.open .steps-wrap { display: block; }
+
+  .step-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 18px;
+    border-radius: 0;
+    transition: background 0.12s;
+  }
+
+  .step-row:hover { background: var(--surface2); }
+  .step-row.is-next { background: var(--next); border-left: 3px solid var(--accent); padding-left: 15px; }
+  .step-row.is-waiting { background: var(--waiting); border-left: 3px solid var(--accent2); padding-left: 15px; }
+  .step-row.is-done { opacity: 0.45; }
+
+  .step-check {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    background: transparent;
+  }
+
+  .step-check:hover { border-color: var(--accent); }
+  .step-row.is-done .step-check { background: var(--muted); border-color: var(--muted); }
+  .step-check.checked::after { content: '✓'; font-size: 0.65rem; color: var(--bg); }
+
+  .step-text {
+    flex: 1;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.84rem;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  .step-row.is-done .step-text { text-decoration: line-through; color: var(--muted); }
+
+  .step-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.15s; }
+  .step-row:hover .step-actions { opacity: 1; }
+
+  .icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.78rem;
+    padding: 3px 6px;
+    border-radius: 4px;
+    transition: all 0.12s;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .icon-btn:hover { background: var(--surface2); color: var(--text); }
+  .icon-btn.next-btn:hover { color: var(--accent); }
+  .icon-btn.wait-btn:hover { color: var(--accent2); }
+  .icon-btn.del-btn:hover { color: #ff4455; }
+
+  /* ADD STEP */
+  .add-step-row {
+    display: flex;
+    gap: 8px;
+    padding: 6px 18px;
+    align-items: center;
+  }
+
+  .add-step-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 12px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.83rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .add-step-input:focus { border-color: var(--accent); }
+  .add-step-input::placeholder { color: var(--muted); }
+
+  /* PROJECT FOOTER */
+  .project-footer {
+    display: flex;
+    gap: 8px;
+    padding: 10px 18px 14px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .progress-bar-wrap {
+    flex: 1;
+    min-width: 120px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .progress-bar {
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.3s ease;
+  }
+
+  .progress-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text2);
+    white-space: nowrap;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    width: 100%;
+    max-width: 520px;
+    animation: modalIn 0.2s ease;
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.96) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal h2 {
+    font-size: 1.1rem;
+    font-weight: 800;
+    margin-bottom: 20px;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .field { margin-bottom: 16px; }
+
+  .field label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+
+  .field input, .field textarea, .field select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.87rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 80px; }
+  .field select option { background: var(--surface2); }
+
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  .empty-state .emoji { font-size: 2.5rem; margin-bottom: 12px; }
+  .empty-state p { font-family: 'DM Mono', monospace; font-size: 0.85rem; line-height: 1.7; }
+
+  /* DASHBOARD */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+  }
+
+  .stat-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .next-actions-list { margin-top: 4px; }
+
+  .na-item {
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    margin-bottom: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.83rem;
+  }
+
+  .na-project {
+    font-size: 0.68rem;
+    color: var(--text2);
+    margin-bottom: 3px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* WEEKLY REVIEW */
+  .review-step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .review-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-weight: 500;
+    padding-top: 2px;
+    min-width: 24px;
+  }
+
+  .review-content h3 { font-size: 0.92rem; font-weight: 700; margin-bottom: 4px; }
+  .review-content p { font-size: 0.82rem; color: var(--text2); font-family: 'DM Mono', monospace; line-height: 1.6; }
+
+  .review-check { margin-left: auto; padding-top: 2px; }
+
+  .review-checkbox {
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--border);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+
+  .review-checkbox.checked { background: var(--accent); border-color: var(--accent); }
+  .review-checkbox.checked::after { content: '✓'; font-size: 0.75rem; color: #0d0d0f; font-weight: 700; }
+
+  /* EXPORT/IMPORT */
+  .io-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* FILTER BAR */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #0d0d0f; }
+  .filter-btn:hover:not(.active) { border-color: var(--text2); color: var(--text); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 600px) {
+    .dashboard-grid { grid-template-columns: 1fr; }
+    header { flex-direction: column; gap: 12px; align-items: flex-start; }
+    .tab { padding: 5px 10px; font-size: 0.72rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">GTD <span>/ Getting Things Done</span></div>
+  <div class="header-actions">
+    <div class="tab-bar">
+      <button class="tab active" onclick="showView('dashboard')">Dashboard</button>
+      <button class="tab" onclick="showView('inbox')">Inbox</button>
+      <button class="tab" onclick="showView('projects')">Projects</button>
+      <button class="tab" onclick="showView('review')">Weekly Review</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- DASHBOARD -->
+  <div id="view-dashboard" class="view active">
+    <div class="dashboard-grid" id="stats-grid"></div>
+    <div class="section-header">
+      <div class="section-title">⚡ Next Actions</div>
+    </div>
+    <div id="next-actions-list" class="next-actions-list"></div>
+  </div>
+
+  <!-- INBOX -->
+  <div id="view-inbox" class="view">
+    <div class="capture-bar">
+      <input type="text" id="inbox-input" placeholder="Capture anything — task, idea, to-do, errand..." />
+      <button class="btn btn-accent" onclick="addToInbox()">Capture</button>
+    </div>
+    <div class="section-header">
+      <div class="section-title">Inbox</div>
+      <span class="badge" id="inbox-count">0</span>
+    </div>
+    <div id="inbox-list"></div>
+  </div>
+
+  <!-- PROJECTS -->
+  <div id="view-projects" class="view">
+    <div class="capture-bar">
+      <input type="text" id="project-input" placeholder="New project — name the desired outcome..." />
+      <button class="btn btn-accent" onclick="openNewProjectModal()">+ Project</button>
+    </div>
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="setFilter('active', this)">Active</button>
+      <button class="filter-btn" onclick="setFilter('someday', this)">Someday/Maybe</button>
+      <button class="filter-btn" onclick="setFilter('completed', this)">Completed</button>
+      <button class="filter-btn" onclick="setFilter('all', this)">All</button>
+    </div>
+    <div class="section-header">
+      <div class="section-title">Projects</div>
+      <div style="display:flex;gap:8px">
+        <span class="badge" id="projects-count">0</span>
+      </div>
+    </div>
+    <div id="projects-list"></div>
+  </div>
+
+  <!-- WEEKLY REVIEW -->
+  <div id="view-review" class="view">
+    <div class="section-header" style="margin-bottom:20px">
+      <div class="section-title">Weekly Review Checklist</div>
+      <button class="btn btn-ghost btn-sm" onclick="resetReview()">Reset</button>
+    </div>
+    <div id="review-steps"></div>
+    <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--border)">
+      <div class="section-title" style="margin-bottom:14px">Data — Export / Import</div>
+      <div class="io-bar">
+        <button class="btn btn-ghost" onclick="exportData()">⬇ Export JSON</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()">⬆ Import JSON</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- NEW PROJECT MODAL -->
+<div class="modal-overlay" id="project-modal">
+  <div class="modal">
+    <h2>New Project</h2>
+    <div class="field">
+      <label>Outcome / Goal</label>
+      <input type="text" id="modal-title" placeholder="What does 'done' look like?" />
+    </div>
+    <div class="field">
+      <label>Purpose (why does this matter?)</label>
+      <input type="text" id="modal-purpose" placeholder="Optional — motivates action" />
+    </div>
+    <div class="field">
+      <label>Brain Dump — List all steps (one per line)</label>
+      <textarea id="modal-steps" placeholder="Every step you can think of&#10;Don't filter — just dump&#10;You can add more later"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-accent" onclick="createProject()">Create Project</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLARIFY MODAL (from inbox) -->
+<div class="modal-overlay" id="clarify-modal">
+  <div class="modal">
+    <h2>Clarify This Item</h2>
+    <div class="field">
+      <label>Item</label>
+      <input type="text" id="clarify-text" readonly style="opacity:0.7"/>
+    </div>
+    <div class="field">
+      <label>What is this?</label>
+      <select id="clarify-type" onchange="clarifyTypeChange()">
+        <option value="action">Single next action → add to a project</option>
+        <option value="project">Project (multi-step outcome)</option>
+        <option value="someday">Someday/Maybe → park it</option>
+        <option value="trash">Trash — not actionable</option>
+        <option value="reference">Reference — file it</option>
+      </select>
+    </div>
+    <div id="clarify-project-field" class="field" style="display:none">
+      <label>Add to which project?</label>
+      <select id="clarify-project-select"></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeClarifyModal()">Cancel</button>
+      <button class="btn btn-accent" onclick="processInboxItem()">Process →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────── STATE ───────────
+let state = {
+  inbox: [],
+  projects: [],
+  reviewChecks: {}
+};
+
+let currentFilter = 'active';
+let clarifyIndex = null;
+
+const REVIEW_STEPS = [
+  { id: 'inbox', title: 'Process Inbox to Zero', desc: 'Clarify every item — action, project, someday/maybe, trash, or reference.' },
+  { id: 'review-next', title: 'Review Next Actions', desc: 'Go through each next action. Is it still valid? Still the right next step?' },
+  { id: 'review-projects', title: 'Review All Projects', desc: 'Every project should have at least one next action. Flag any that are stalled.' },
+  { id: 'review-waiting', title: 'Review Waiting For', desc: 'Anything you\'re waiting on? Follow up if needed. Mark as done or re-activate.' },
+  { id: 'review-someday', title: 'Review Someday/Maybe', desc: 'Anything ready to activate? Anything to drop entirely?' },
+  { id: 'review-calendar', title: 'Review Calendar', desc: 'Look back at the past week and ahead 2 weeks. Capture anything triggered.' },
+  { id: 'review-mind', title: 'Get Clear', desc: 'Anything still on your mind? Capture it in the inbox now before you close.' },
+];
+
+// ─────────── PERSISTENCE ───────────
+function save() {
+  localStorage.setItem('gtd_state', JSON.stringify(state));
+}
+
+function load() {
+  const raw = localStorage.getItem('gtd_state');
+  if (raw) {
+    try { state = JSON.parse(raw); } catch(e) {}
+  }
+}
+
+// ─────────── VIEWS ───────────
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  const tabs = document.querySelectorAll('.tab');
+  const names = ['dashboard','inbox','projects','review'];
+  tabs[names.indexOf(name)]?.classList.add('active');
+  render();
+}
+
+// ─────────── RENDER ───────────
+function render() {
+  renderDashboard();
+  renderInbox();
+  renderProjects();
+  renderReview();
+}
+
+function renderDashboard() {
+  const activeProjects = state.projects.filter(p => !p.someday && !p.completed);
+  const nextActions = [];
+  const stalled = [];
+
+  activeProjects.forEach(p => {
+    const openSteps = p.steps.filter(s => !s.done);
+    const next = openSteps.find(s => s.isNext);
+    if (next) {
+      nextActions.push({ project: p.title, step: next.text, waiting: next.isWaiting });
+    } else if (openSteps.length > 0) {
+      stalled.push(p);
+    }
+  });
+
+  const inboxCount = state.inbox.length;
+  const doneProjects = state.projects.filter(p => p.completed).length;
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Active Projects</div>
+      <div class="stat-value">${activeProjects.length}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Inbox Items</div>
+      <div class="stat-value" style="color:${inboxCount > 0 ? 'var(--warn)' : 'var(--accent)'}">${inboxCount}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Next Actions Ready</div>
+      <div class="stat-value">${nextActions.length}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Completed Projects</div>
+      <div class="stat-value" style="color:var(--text2)">${doneProjects}</div>
+    </div>
+  `;
+
+  const naList = document.getElementById('next-actions-list');
+  if (nextActions.length === 0 && stalled.length === 0) {
+    naList.innerHTML = `<div class="empty-state"><div class="emoji">✅</div><p>No next actions found.<br>Add projects and mark your next steps.</p></div>`;
+    return;
+  }
+
+  let html = '';
+  nextActions.forEach(na => {
+    html += `<div class="na-item">
+      <div class="na-project">${na.waiting ? '⏳ WAITING — ' : ''}${escHtml(na.project)}</div>
+      <div>${escHtml(na.step)}</div>
+    </div>`;
+  });
+
+  if (stalled.length > 0) {
+    html += `<div class="section-header" style="margin-top:20px;margin-bottom:10px">
+      <div class="section-title" style="color:var(--warn)">⚠ Stalled — no next action</div>
+    </div>`;
+    stalled.forEach(p => {
+      html += `<div class="na-item" style="border-left-color:var(--warn)">
+        <div class="na-project" style="color:var(--warn)">${escHtml(p.title)}</div>
+        <div style="color:var(--text2);font-family:'DM Mono',monospace;font-size:0.8rem">Open steps exist but no next action is marked</div>
+      </div>`;
+    });
+  }
+
+  naList.innerHTML = html;
+}
+
+function renderInbox() {
+  document.getElementById('inbox-count').textContent = state.inbox.length;
+  const list = document.getElementById('inbox-list');
+
+  if (state.inbox.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">📭</div><p>Inbox is empty.<br>Capture anything on your mind above.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = state.inbox.map((item, i) => `
+    <div class="inbox-item">
+      <span>${escHtml(item)}</span>
+      <div class="item-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openClarify(${i})">Clarify →</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteInbox(${i})">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderProjects() {
+  let filtered = state.projects.filter(p => {
+    if (currentFilter === 'active') return !p.someday && !p.completed;
+    if (currentFilter === 'someday') return p.someday;
+    if (currentFilter === 'completed') return p.completed;
+    return true;
+  });
+
+  document.getElementById('projects-count').textContent = filtered.length;
+  const list = document.getElementById('projects-list');
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">📂</div><p>No projects here.<br>Create one above or adjust the filter.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map((p, fi) => {
+    const realIdx = state.projects.indexOf(p);
+    return renderProjectCard(p, realIdx);
+  }).join('');
+}
+
+function renderProjectCard(p, idx) {
+  const openSteps = p.steps.filter(s => !s.done);
+  const totalSteps = p.steps.length;
+  const doneSteps = totalSteps - openSteps.length;
+  const progress = totalSteps > 0 ? Math.round((doneSteps / totalSteps) * 100) : 0;
+  const hasNext = openSteps.some(s => s.isNext);
+  const hasWaiting = openSteps.some(s => s.isWaiting);
+
+  let tags = '';
+  if (p.completed) tags += `<span class="tag tag-done">✓ Complete</span>`;
+  if (p.someday) tags += `<span class="tag tag-someday">Someday/Maybe</span>`;
+  if (hasNext && !p.completed) tags += `<span class="tag tag-next">⚡ Has Next Action</span>`;
+  if (hasWaiting && !p.completed) tags += `<span class="tag tag-waiting">⏳ Waiting</span>`;
+  if (!hasNext && openSteps.length > 0 && !p.someday && !p.completed) tags += `<span class="tag tag-warn">⚠ No Next Action</span>`;
+
+  const stepsHtml = p.steps.map((s, si) => {
+    let cls = '';
+    if (s.done) cls = 'is-done';
+    else if (s.isNext) cls = 'is-next';
+    else if (s.isWaiting) cls = 'is-waiting';
+
+    return `<div class="step-row ${cls}">
+      <div class="step-check ${s.done ? 'checked' : ''}" onclick="toggleStep(${idx}, ${si})"></div>
+      <div class="step-text">${escHtml(s.text)}</div>
+      <div class="step-actions">
+        ${!s.done ? `<button class="icon-btn next-btn" title="Mark as Next Action" onclick="markNext(${idx},${si})">⚡ next</button>` : ''}
+        ${!s.done ? `<button class="icon-btn wait-btn" title="Waiting For" onclick="markWaiting(${idx},${si})">⏳ wait</button>` : ''}
+        <button class="icon-btn del-btn" title="Delete step" onclick="deleteStep(${idx},${si})">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  return `<div class="project-card ${p.someday ? 'someday' : ''} ${p.completed ? 'completed' : ''}" id="pc-${idx}">
+    <div class="project-header" onclick="toggleCard(${idx})">
+      <div class="chevron">▶</div>
+      <div class="project-title-wrap">
+        <div class="project-title">${escHtml(p.title)}</div>
+        ${p.purpose ? `<div style="font-size:0.78rem;color:var(--text2);font-family:'DM Mono',monospace;margin-top:2px">${escHtml(p.purpose)}</div>` : ''}
+        <div class="project-meta" style="margin-top:6px">${tags}</div>
+      </div>
+    </div>
+    <div class="steps-wrap">
+      ${stepsHtml}
+      <div class="add-step-row">
+        <input class="add-step-input" type="text" placeholder="Add a step..." id="step-input-${idx}" onkeydown="if(event.key==='Enter')addStep(${idx})" />
+        <button class="btn btn-ghost btn-sm" onclick="addStep(${idx})">Add</button>
+      </div>
+    </div>
+    <div class="project-footer">
+      <div class="progress-bar-wrap">
+        <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+        <span class="progress-label">${doneSteps}/${totalSteps}</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="toggleSomeday(${idx})">${p.someday ? 'Activate' : 'Someday'}</button>
+      ${!p.completed ? `<button class="btn btn-ghost btn-sm" onclick="completeProject(${idx})">✓ Done</button>` : `<button class="btn btn-ghost btn-sm" onclick="reactivateProject(${idx})">Re-open</button>`}
+      <button class="btn btn-sm btn-danger" onclick="deleteProject(${idx})">Delete</button>
+    </div>
+  </div>`;
+}
+
+function renderReview() {
+  document.getElementById('review-steps').innerHTML = REVIEW_STEPS.map(s => `
+    <div class="review-step">
+      <div class="review-num">${REVIEW_STEPS.indexOf(s) + 1}.</div>
+      <div class="review-content">
+        <h3>${s.title}</h3>
+        <p>${s.desc}</p>
+      </div>
+      <div class="review-check">
+        <div class="review-checkbox ${state.reviewChecks[s.id] ? 'checked' : ''}" onclick="toggleReview('${s.id}')"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─────────── INBOX ───────────
+function addToInbox() {
+  const input = document.getElementById('inbox-input');
+  const val = input.value.trim();
+  if (!val) return;
+  state.inbox.push(val);
+  input.value = '';
+  save();
+  renderInbox();
+  renderDashboard();
+}
+
+document.getElementById('inbox-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addToInbox();
+});
+
+function deleteInbox(i) {
+  state.inbox.splice(i, 1);
+  save();
+  renderInbox();
+  renderDashboard();
+}
+
+// ─────────── CLARIFY ───────────
+function openClarify(i) {
+  clarifyIndex = i;
+  document.getElementById('clarify-text').value = state.inbox[i];
+  document.getElementById('clarify-type').value = 'action';
+
+  const sel = document.getElementById('clarify-project-select');
+  const activeProjects = state.projects.filter(p => !p.completed);
+  sel.innerHTML = activeProjects.length === 0
+    ? '<option value="">— no active projects —</option>'
+    : activeProjects.map((p, i) => `<option value="${state.projects.indexOf(p)}">${escHtml(p.title)}</option>`).join('');
+
+  clarifyTypeChange();
+  document.getElementById('clarify-modal').classList.add('open');
+}
+
+function clarifyTypeChange() {
+  const type = document.getElementById('clarify-type').value;
+  document.getElementById('clarify-project-field').style.display = type === 'action' ? 'block' : 'none';
+}
+
+function closeClarifyModal() {
+  document.getElementById('clarify-modal').classList.remove('open');
+  clarifyIndex = null;
+}
+
+function processInboxItem() {
+  if (clarifyIndex === null) return;
+  const text = state.inbox[clarifyIndex];
+  const type = document.getElementById('clarify-type').value;
+
+  if (type === 'action') {
+    const projIdx = document.getElementById('clarify-project-select').value;
+    if (projIdx !== '' && state.projects[projIdx]) {
+      state.projects[projIdx].steps.push({ text, done: false, isNext: false, isWaiting: false });
+    }
+  } else if (type === 'project') {
+    state.projects.push({ title: text, purpose: '', steps: [], someday: false, completed: false, open: false });
+  } else if (type === 'someday') {
+    state.projects.push({ title: text, purpose: '', steps: [], someday: true, completed: false, open: false });
+  }
+  // trash / reference: just remove from inbox
+
+  state.inbox.splice(clarifyIndex, 1);
+  save();
+  closeClarifyModal();
+  render();
+}
+
+// ─────────── PROJECTS ───────────
+function openNewProjectModal() {
+  const input = document.getElementById('project-input');
+  document.getElementById('modal-title').value = input.value.trim();
+  document.getElementById('modal-purpose').value = '';
+  document.getElementById('modal-steps').value = '';
+  document.getElementById('project-modal').classList.add('open');
+  setTimeout(() => document.getElementById('modal-title').focus(), 50);
+}
+
+function closeModal() {
+  document.getElementById('project-modal').classList.remove('open');
+}
+
+function createProject() {
+  const title = document.getElementById('modal-title').value.trim();
+  if (!title) return;
+  const purpose = document.getElementById('modal-purpose').value.trim();
+  const stepsRaw = document.getElementById('modal-steps').value;
+  const steps = stepsRaw.split('\n').map(s => s.trim()).filter(Boolean).map(text => ({
+    text, done: false, isNext: false, isWaiting: false
+  }));
+
+  // Auto-mark first step as next action
+  if (steps.length > 0) steps[0].isNext = true;
+
+  state.projects.push({ title, purpose, steps, someday: false, completed: false, open: true });
+  document.getElementById('project-input').value = '';
+  save();
+  closeModal();
+  currentFilter = 'active';
+  document.querySelectorAll('.filter-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  render();
+}
+
+function toggleCard(idx) {
+  state.projects[idx].open = !state.projects[idx].open;
+  const card = document.getElementById('pc-' + idx);
+  if (card) card.classList.toggle('open', state.projects[idx].open);
+  save();
+}
+
+function addStep(idx) {
+  const input = document.getElementById('step-input-' + idx);
+  if (!input) return;
+  const val = input.value.trim();
+  if (!val) return;
+  state.projects[idx].steps.push({ text: val, done: false, isNext: false, isWaiting: false });
+  input.value = '';
+  save();
+  renderProjects();
+  renderDashboard();
+  // re-open card
+  const card = document.getElementById('pc-' + idx);
+  if (card) card.classList.add('open');
+  state.projects[idx].open = true;
+}
+
+function toggleStep(pIdx, sIdx) {
+  const step = state.projects[pIdx].steps[sIdx];
+  step.done = !step.done;
+  if (step.done) { step.isNext = false; step.isWaiting = false; }
+  save();
+  renderProjects();
+  renderDashboard();
+}
+
+function markNext(pIdx, sIdx) {
+  const steps = state.projects[pIdx].steps;
+  steps.forEach(s => { s.isNext = false; });
+  steps[sIdx].isNext = true;
+  steps[sIdx].isWaiting = false;
+  save();
+  renderProjects();
+  renderDashboard();
+}
+
+function markWaiting(pIdx, sIdx) {
+  const step = state.projects[pIdx].steps[sIdx];
+  step.isWaiting = !step.isWaiting;
+  if (step.isWaiting) step.isNext = false;
+  save();
+  renderProjects();
+  renderDashboard();
+}
+
+function deleteStep(pIdx, sIdx) {
+  state.projects[pIdx].steps.splice(sIdx, 1);
+  save();
+  renderProjects();
+  renderDashboard();
+}
+
+function toggleSomeday(idx) {
+  state.projects[idx].someday = !state.projects[idx].someday;
+  save();
+  renderProjects();
+  renderDashboard();
+}
+
+function completeProject(idx) {
+  state.projects[idx].completed = true;
+  state.projects[idx].steps.forEach(s => { if (!s.done) s.done = true; });
+  save();
+  renderProjects();
+  renderDashboard();
+}
+
+function reactivateProject(idx) {
+  state.projects[idx].completed = false;
+  save();
+  renderProjects();
+  renderDashboard();
+}
+
+function deleteProject(idx) {
+  if (!confirm('Delete this project and all its steps?')) return;
+  state.projects.splice(idx, 1);
+  save();
+  render();
+}
+
+function setFilter(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderProjects();
+}
+
+// ─────────── REVIEW ───────────
+function toggleReview(id) {
+  state.reviewChecks[id] = !state.reviewChecks[id];
+  save();
+  renderReview();
+}
+
+function resetReview() {
+  state.reviewChecks = {};
+  save();
+  renderReview();
+}
+
+// ─────────── EXPORT / IMPORT ───────────
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'gtd-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (imported.projects !== undefined) {
+        state = imported;
+        save();
+        render();
+        alert('Import successful!');
+      } else {
+        alert('Invalid GTD backup file.');
+      }
+    } catch { alert('Could not parse file.'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ─────────── UTILS ───────────
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Close modals on overlay click
+document.getElementById('project-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+document.getElementById('clarify-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeClarifyModal();
+});
+
+// ─────────── BOOT ───────────
+load();
+render();
+</script>
+</body>
+</html>
